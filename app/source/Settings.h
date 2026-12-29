@@ -28,7 +28,8 @@ private:
     } look_;
     K2Processor& processor_;
     juce::TextButton folder_{"Choose the ROM folder..."}, restart_{"Restart machine"}, erase_{"Erase memory..."}, close_{"Close"};
-    std::array<juce::TextButton, 5> os_;  // as in kOsVersions
+    juce::TextButton expansion_{"+ ROM"};
+    std::array<juce::TextButton, 4> os_;  // as in kOsVersions
     std::array<juce::TextButton, 2> looks_;   // of the display: light, dark
     std::array<juce::TextButton, 2> colours_;  // of the case: black, indigo
     std::array<juce::TextButton, 4> boosts_;  // as the parameter's choices

@@ -10,6 +10,7 @@
 #include "app/midi_split.h"
 #include "app/resampler.h"
 #include "app/rom_id.h"
+#include "app/setup_rom.h"
 #include "check.h"
 #include "k2/output.h"
 #include "k2_firmware.h"
@@ -444,13 +445,23 @@ TEST(rom_id) {
     CHECK(!k2::app::romNeeded("rm1_1", "1.0C") && !k2::app::romNeeded("rm2_4", "1.0C"));
 }
 
-TEST(rom_id_setup_pair) {  // the halves of v1.2TS and of the larger K2000 + ROM are not mixed
-    const Bytes any(1);
-    CHECK_EQ(k2::app::setupPair({{0x20000, any}, {0x80000, any}}, {{0x20000, any}, {0x80000, any}}), size_t(0x80000));
-    CHECK_EQ(k2::app::setupPair({{0x20000, any}, {0x80000, any}}, {{0x20000, any}}), size_t(0x20000));
-    CHECK_EQ(k2::app::setupPair({{0x20000, any}}, {{0x20000, any}, {0x80000, any}}), size_t(0x20000));
-    CHECK_EQ(k2::app::setupPair({{0x80000, any}}, {{0x20000, any}}), size_t(0));
-    CHECK_EQ(k2::app::setupPair({}, {}), size_t(0));
+TEST(rom_setup_with_expansion_programs) {  // made in memory from the user's v1.2TS and K2VX setup ROMs
+    k2::Roms roms = loadRoms(K2_ROM_DIR, "3.87C");
+    const auto hi = readFile(std::string(K2_ROM_DIR) + "/suvx_hi.bin"), lo = readFile(std::string(K2_ROM_DIR) + "/suvx_lo.bin");
+    if (roms.setupHi.empty() || hi.empty() || lo.empty()) return std::puts("  skip: no setup ROMs v1.2TS and K2VX"), void();
+    const auto fnv = [](const Bytes& b) {
+        uint64_t h = 0xCBF29CE484222325u;
+        for (uint8_t c : b) h = (h ^ c) * 0x100000001B3u;
+        return h;
+    };
+    k2::app::addExpansionPrograms(roms, hi, lo);
+    // The same image as the one whose programs 600-999 were compared with the K2VX's, one by one.
+    CHECK(fnv(roms.setupHi) == 0xC2198F143ED8B581u && fnv(roms.setupLo) == 0xD36765479576CDB4u);
+    k2::Roms vp = loadRoms(K2_ROM_DIR, "3.87C");  // the K2VP's takes them too
+    vp.setupHi = readFile(std::string(K2_ROM_DIR) + "/su6_hi.bin"), vp.setupLo = readFile(std::string(K2_ROM_DIR) + "/su6_lo.bin");
+    if (vp.setupHi.empty() || vp.setupLo.empty()) return;
+    k2::app::addExpansionPrograms(vp, hi, lo);
+    CHECK(vp.setupHi.size() == hi.size() && vp.setupHi != roms.setupHi);
 }
 
 TEST(rom_id_expansions_are_optional) {

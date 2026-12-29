@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Settings has four versions, K2000 (3.87), K2000 (1.0), K2VP and K2VX, and one **+ ROM** button that adds programs
+  600–999 to the K2000 (3.87) and the K2VP. The app combines your ROM files in memory.
+- Gone: the buttons for the setup ROMs v1.0, "K2000 + ROM" and "VP + ROM", the patched setup ROM files and
+  `tools/build_k2000_plus_rom.py`. If you replaced your v1.2TS files with patched ones, put the originals back.
+
 ## 1.2.1
 
 - Setup ROM v1.2TS (the original K2000 base bank, programs 1–199 including 127 `Touch Down`) is used at the very first start

@@ -1358,10 +1358,11 @@ TEST(app_one_version) {
     CHECK_EQ(std::atoi(chosen(p).c_str()), 84);
 }
 
-// Every setup ROM is a choice with a memory of its own. A dump read as a larger chip works too.
-TEST(app_setup_roms) {
+// K2000 (3.87), K2000 (1.0), K2VP and K2VX have a memory each; "+ ROM" puts the programs 600-999 into the K2000 (3.87)
+// and the K2VP. A dump read as a larger chip works too.
+TEST(app_versions_and_expansion) {
     const juce::File roms(K2_ROM_DIR);
-    for (const char* name : {"eng387_hi", "su_hi", "su6_hi", "su6_lo", "su1_hi", "su1_lo", "suvx_hi", "suvx_lo", "rm1_1", "rm2_1"})
+    for (const char* name : {"eng_hi", "eng387_hi", "su_hi", "su6_hi", "su6_lo", "suvx_hi", "suvx_lo", "rm1_1", "rm2_1"})
         if (!roms.getChildFile(juce::String(name) + ".bin").existsAsFile()) return std::puts("  skip: not all setup ROMs"), void();
     Folder f;
     const auto dir = f.dir.getChildFile("all");
@@ -1372,40 +1373,48 @@ TEST(app_setup_roms) {
     CHECK_EQ(font.size(), size_t(2048));
     dir.getChildFile("lcd_font.bin").replaceWithData(font.data(), font.size());
     useRoms(f, dir);
-    const auto choose = [](K2Processor& p, int n) { play(p, 150, {{0, juce::MidiMessage::programChange(1, n)}}); };
+    const auto choose = [](K2Processor& p, int n) {
+        play(p, 150, {{0, juce::MidiMessage::controllerEvent(1, 0, n / 100)}, {0, juce::MidiMessage::controllerEvent(1, 32, n / 100)},
+                      {0, juce::MidiMessage::programChange(1, n % 100)}});
+    };
     const auto number = [](K2Processor& p) { return std::atoi(chosen(p).c_str()); };
-    const std::pair<const char*, const char*> first[] = {{"3.87C-1.0", "3rd World Order"}, {"3.87C-VX", "Acoustic Piano"}, {"3.87C-6.0", "Acoustic Piano"}, {kNew, "3rd World Order"}};
-    for (bool standalone : {true, false}) {
-        juce::MemoryBlock project;
-        {
-            K2Processor p(standalone);
-            p.prepareToPlay(48000, 480);
-            CHECK(waitUntil([&] { return started(p); }, 60000) && p.os() == kNew);  // v1.2TS is the default; until then no other can be chosen
-            CHECK(p.hasOs("1.0C") && p.addForOther().isEmpty());
-            int n = 10;
-            for (const auto& [os, name] : first) {
-                p.setOs(os);
-                CHECK(waitUntil([&] { return p.os() == os; }, 300000) && p.message().isEmpty());
-                CHECK(chosen(p).find(name) != std::string::npos);
-                choose(p, n++);
-            }
-            project = stateOf(p);
-        }
-        K2Processor q(standalone);
-        if (!standalone) load(q, project);
-        q.prepareToPlay(48000, 480);
-        CHECK(q.os() == kNew && number(q) == 13);
-        q.setOs("3.87C-6.0");
-        CHECK_EQ(number(q), 12);
-        q.setOs("3.87C-VX");
-        CHECK_EQ(number(q), 11);
-        q.setOs("3.87C-1.0");
-        CHECK_EQ(number(q), 10);
+    const auto to = [](K2Processor& p, const char* os) {
+        p.setOs(os);
+        return waitUntil([&] { return p.os() == os; }, 300000) && p.message().isEmpty();
+    };
+    juce::MemoryBlock project;
+    {
+        K2Processor p(false);
+        p.prepareToPlay(48000, 480);
+        CHECK(waitUntil([&] { return started(p); }, 60000) && p.os() == kNew && !p.expansion() && p.canAddExpansion());
+        choose(p, 900);
+        CHECK(chosen(p).find("Not Found") != std::string::npos);
+        p.setExpansion(true);
+        choose(p, 900);
+        CHECK_EQ(number(p), 900);
+        choose(p, 127);
+        CHECK(chosen(p).find("Touch Down") != std::string::npos);  // still the K2000's own
+        choose(p, 950);
+        CHECK(to(p, "3.87C-6.0"));
+        choose(p, 1);
+        CHECK(chosen(p).find("Acoustic Piano") != std::string::npos);
+        choose(p, 900);
+        CHECK_EQ(number(p), 900);
+        CHECK(to(p, "3.87C-VX"));
+        choose(p, 800);
+        CHECK_EQ(number(p), 800);
+        CHECK(to(p, "1.0C"));
+        CHECK(to(p, kNew));
+        CHECK_EQ(number(p), 950);  // its own memory
+        project = stateOf(p);
     }
-    dir.getChildFile("su6_lo.bin").deleteFile();
-    K2Processor p(false);
-    p.prepareToPlay(48000, 480);
-    CHECK(p.addForOther() == "To use OS v3.87C with setup ROM v6.0 as well, add su6_lo.");
+    K2Processor q(false);
+    load(q, project);
+    q.prepareToPlay(48000, 480);
+    CHECK(q.os() == kNew && q.expansion() && number(q) == 950);
+    q.setExpansion(false);
+    choose(q, 900);
+    CHECK(chosen(q).find("Not Found") != std::string::npos);
 }
 
 // Version 1.1.0 had one memory for v3.87C, whatever the setup ROM.
@@ -1479,14 +1488,14 @@ TEST(app_memory_of_1_1_0) {
 // v1.2TS is only for who has no memory yet: the others stay with the setup ROM that their version chose.
 TEST(app_update_keeps_the_setup_rom) {
     if (noRoms()) return;
-    constexpr const char* kBefore = "3.87C-1.0";
+    constexpr const char* kBefore = "3.87C-VX";
     Folder f;
     const auto all = f.dir.getChildFile("all");
     bothRoms().copyDirectoryTo(all);
     int halves = 0;
     for (const auto& r : juce::File(K2_ROM_DIR).findChildFiles(juce::File::findFiles, false))
-        if (romIn(r).startsWith("su1_")) halves += r.copyFileTo(all.getChildFile(r.getFileName()));
-    if (halves != 2) return std::puts("  skip: no setup ROM v1.0"), void();
+        if (romIn(r).startsWith("suvx_")) halves += r.copyFileTo(all.getChildFile(r.getFileName()));
+    if (halves != 2) return std::puts("  skip: no setup ROM K2VX"), void();
     useRoms(f, all);
     const auto opens = [](K2Processor& p, const char* os, int program) {
         p.prepareToPlay(48000, 480);
@@ -1517,7 +1526,7 @@ TEST(app_update_keeps_the_setup_rom) {
         CHECK(opens(p, kNew, 1));
     }
     {
-        write(f, "memory-3.87C-1.0.nv", mine);  // from 1.2.0; there is one for v1.2TS as well
+        write(f, "memory-3.87C-VX.nv", mine);  // from 1.2.0; there is one for v1.2TS as well
         K2Processor p(true), plugin(false);
         CHECK(opens(p, kBefore, 84));
         CHECK(opens(plugin, kNew, 1));
@@ -1527,7 +1536,7 @@ TEST(app_update_keeps_the_setup_rom) {
         K2Processor p(true);  // a choice counts more
         CHECK(opens(p, kNew, 1));
     }
-    for (const char* name : {"memory-3.87C-1.0.nv", "memory-3.87C-1.2TS.nv"}) f.dir.getChildFile(name).deleteFile();
+    for (const char* name : {"memory-3.87C-VX.nv", "memory-3.87C-1.2TS.nv"}) f.dir.getChildFile(name).deleteFile();
     useRoms(f, all);
     write(f, "memory-3.87C.nv", mine);  // from 1.1.0
     K2Processor plugin(false), p(true);

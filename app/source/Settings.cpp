@@ -23,13 +23,19 @@ SettingsPage::SettingsPage(K2Processor& p) : processor_(p) {
     close_.onClick = [this] { setVisible(false); };
     for (size_t i = 0; i < os_.size(); ++i) {
         addAndMakeVisible(os_[i]);
-        os_[i].setButtonText(std::array{"VP + ROM", "v1.0", "K2000 + ROM", "v6.0", "OS v1.0C"}[i]);
+        os_[i].setButtonText(std::array{"K2000 (3.87)", "K2000 (1.0)", "K2VP", "K2VX"}[i]);
         os_[i].setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff3f74b5));
         os_[i].onClick = [this, i] {
             processor_.setOs(kOsVersions[i]);
             setVisible(false);
         };
     }
+    addAndMakeVisible(expansion_);
+    expansion_.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff3f74b5));
+    expansion_.onClick = [this] {
+        processor_.setExpansion(!processor_.expansion());
+        setVisible(false);
+    };
     for (size_t i = 0; i < looks_.size(); ++i) {
         looks_[i].setButtonText(i ? "Dark" : "Light");
         looks_[i].onClick = [this, i] {
@@ -88,6 +94,10 @@ void SettingsPage::open() {
         os_[i].setEnabled(on && processor_.hasOs(kOsVersions[i]));
         os_[i].setToggleState(processor_.os() == kOsVersions[i], juce::dontSendNotification);
     }
+    const auto os = processor_.os();
+    const bool builtIn = os == "3.87C-VX", possible = os == "3.87C-1.2TS" || os == "3.87C-6.0";
+    expansion_.setEnabled(on && possible && processor_.canAddExpansion());
+    expansion_.setToggleState(builtIn || (possible && processor_.expansion() && processor_.canAddExpansion()), juce::dontSendNotification);
     showChoices();
     setVisible(true);
     repaint();
@@ -105,12 +115,13 @@ void SettingsPage::chooseFolder() {
 
 void SettingsPage::resized() {
     folder_.setBounds(80, 100, 220, 32);
-    for (size_t i = 0; i < os_.size(); ++i) os_[i].setBounds(std::array{453, 387, 218, 321, 554}[i], 210, std::array{95, 60, 97, 60, 85}[i], 32);
+    for (size_t i = 0; i < os_.size(); ++i) os_[i].setBounds(std::array{158, 274, 390, 471}[i], 210, std::array{110, 110, 75, 75}[i], 32);
+    expansion_.setBounds(158, 248, 110, 32);
     for (size_t i = 0; i < looks_.size(); ++i) looks_[i].setBounds(740 + 95 * int(i), 210, 85, 32);
     for (size_t i = 0; i < boosts_.size(); ++i) boosts_[i].setBounds(740 + 95 * int(i), 255, 85, 32);
     for (size_t i = 0; i < colours_.size(); ++i) colours_[i].setBounds(740 + 95 * int(i), 318, 85, 32);
-    restart_.setBounds(80, 272, 220, 32);
-    erase_.setBounds(80, 312, 220, 32);
+    restart_.setBounds(80, 290, 220, 32);
+    erase_.setBounds(80, 326, 220, 32);
     close_.setBounds(1000, 490, 120, 32);
 }
 
@@ -127,20 +138,24 @@ void SettingsPage::paint(juce::Graphics& g) {
     line(folder == juce::File() ? "None chosen yet. The files of one OS version are enough, v3.87C or v1.0C; their names don't matter." : folder.getFullPathName(), 80, 142, 15, 0xfff2eddc);
     if (error_.isNotEmpty()) line(error_, 80, 170, 15, 0xffffc060);
     else line(processor_.addForOther(), 80, 170, 15, 0xfff2eddc);
-    line("OS v3.87C, setup ROM", 80, 219, 15, 0xfff2eddc);
-    line("Each of these five has its own memory.", 80, 248, 15, 0xfff2eddc);
-    line("Power off and on. The memory stays.", 320, 281, 15, 0xfff2eddc);
-    line("Back to the factory's memory.", 320, 321, 15, 0xfff2eddc);
+    line("Version", 80, 219, 15, 0xfff2eddc);
+    const auto os = processor_.os();
+    line(os == "3.87C-VX" ? "Built into the K2VX."
+         : os == "1.0C" ? "OS v1.0C has no place for them."
+         : processor_.canAddExpansion() ? "Programs 600-999."
+                                        : "Needs the K2VX setup ROM.", 280, 257, 15, 0xfff2eddc);
+    line("Power off and on. The memory stays.", 320, 299, 15, 0xfff2eddc);
+    line("Back to the factory's memory.", 320, 335, 15, 0xfff2eddc);
     line("Display", 660, 219, 15, 0xfff2eddc);
     line("Level", 660, 264, 15, 0xfff2eddc);
     line("Of the mix. The peaks are held below full scale, except at 0 dB.", 740, 294, 15, 0xfff2eddc);
     line("Color", 660, 327, 15, 0xfff2eddc);
     line("Indigo as on the K2VX.", 940, 327, 15, 0xfff2eddc);
     line(processor_.isStandalone() ? "Audio and MIDI devices: the Options button at the top of the window. The memory is saved every minute and on closing."
-                                   : "The K2000's memory and samples are saved in the DAW's project, and which disks are in the drives.", 80, 360, 15, 0xfff2eddc);
+                                   : "The K2000's memory and samples are saved in the DAW's project, and which disks are in the drives.", 80, 364, 15, 0xfff2eddc);
     line("On the panel: drag a held key downward to press it harder. A right click presses a button together with its neighbour (arrows, Chan/Bank, plus and minus, soft 1+2, 3+4, 5+6), "
          "or holds a foot switch. The mouse wheel over the display turns the Alpha Wheel. "
-         "Disks: click a drive below the keyboard, or drop files on the window; then load on the Disk page.", 80, 390, 15, 0xfff2eddc);
+         "Disks: click a drive below the keyboard, or drop files on the window; then load on the Disk page.", 80, 396, 15, 0xfff2eddc);
     line("K2000 Reborn " K2_VERSION ". Copyright (C) 2026 Anthony C. Bartman. Free software under the AGPLv3, without any warranty. "
          "Not affiliated with Kurzweil or Young Chang.", 80, 450, 14, 0xff9aa0aa);
 }

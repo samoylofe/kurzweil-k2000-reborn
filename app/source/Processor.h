@@ -17,8 +17,8 @@
 #include "Drives.h"
 #include "app/host_clock.h"
 
-// v3.87C once for each setup ROM, in the order in which version 1.2.0 and older chose. Now v1.2TS is the default (Processor.cpp).
-inline constexpr const char* kOsVersions[] = {"3.87C-VX", "3.87C-1.0", "3.87C-1.2TS", "3.87C-6.0", "1.0C"};
+// K2000 (v3.87C, setup ROM v1.2TS), K2000 (v1.0C), K2VP (setup ROM v6.0) and K2VX (setup ROM v5.00). Each has its own memory.
+inline constexpr const char* kOsVersions[] = {"3.87C-1.2TS", "1.0C", "3.87C-6.0", "3.87C-VX"};
 inline constexpr const char* kOldName = "3.87C";  // up to version 1.1.0, whatever the setup ROM: one memory for v3.87C
 
 class K2Processor : public juce::AudioProcessor, private juce::Timer {
@@ -40,6 +40,9 @@ public:
     bool hasOs(const juce::String& os);      // its ROM files were there at the last look
     juce::String addForOther();              // the files that would bring the other OS version, or complete a setup ROM; empty: none, or no version is there
     void setOs(const juce::String& os);      // power off, and on with the other one; each has its own memory
+    bool expansion();          // programs 600-999 added to the K2000 (3.87C) and the K2VP; the K2VX has them always
+    void setExpansion(bool on);
+    bool canAddExpansion();    // the K2VX setup ROM is there
     void restartMachine();  // power off and on; the memory and the samples stay
     void eraseMemory();     // back to factory memory, without samples
     Drives& drives() { return drives_; }
@@ -128,6 +131,7 @@ private:
     std::thread worker_;                        // makes factory memory
     std::optional<std::pair<k2::Roms, juce::String>> next_;  // for the worker, when it asked itself
     bool working_ = false;
+    bool expansion_ = false;
     double rate_ = 48000;
 
     juce::CriticalSection engineLock_;  // with the callback lock: for the exchange of the engine

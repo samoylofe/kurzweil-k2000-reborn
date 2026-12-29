@@ -16,10 +16,8 @@ editing are those of the real machine.
 - MIDI in and out, and the DAW's clock.
 - Five stereo outputs: the mix, and the output pairs A to D.
 - Base PCM sample ROM plus optional RM-1 Orchestral and RM-2 Contemporary expansion ROMs.
-- Recognizes Setup ROM v1.2TS, K2VX v5.00, v1.0 and v6.0. v1.2TS is the original K2000 base bank (programs 1–199,
-  including 127 `Touch Down`) and is used by default when present. Settings switches between the Setup ROMs, each with its
-  own memory; K2VX v5.00 adds the 600–799 VX programs, Contemporary 800–899 and Orchestral 900–999 (see the
-  [guide](docs/guide.md#1-rom-files)).
+- Settings has four versions: K2000 (v3.87C), K2000 (v1.0C), K2VP (setup ROM v6.0) and K2VX (setup ROM v5.00), each with its own
+  memory. **+ ROM** adds the K2VX's programs 600–999 to the K2000 (v3.87C) or the K2VP, from your own ROM files.
 - With K2VX v5.00 selected, K2VP presets (`K2VPBASE.KRZ`) load through Disk mode into user bank 200–398.
 - 64 MB of sample RAM, saved with the DAW's project.
 - A floppy and two SCSI drives, for floppy, hard disk and CD images.

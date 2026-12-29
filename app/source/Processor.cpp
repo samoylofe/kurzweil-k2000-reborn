@@ -5,6 +5,7 @@
 
 #include "Panel.h"
 #include "app/rom_id.h"
+#include "app/setup_rom.h"
 
 namespace {
 
@@ -26,7 +27,6 @@ bool save(const juce::File& file, const Bytes& data) {  // whole or not at all
 // Every file in the folder and one level below, whatever its name.
 std::map<juce::String, Bytes> findRoms(const juce::File& folder) {
     std::map<juce::String, Bytes> found;
-    std::map<size_t, Bytes> hi, lo;  // of su, which comes in two sizes
     if (!folder.isDirectory()) return found;
     auto files = folder.findChildFiles(juce::File::findFiles, false);
     for (const auto& below : folder.findChildFiles(juce::File::findDirectories, false))
@@ -37,18 +37,7 @@ std::map<juce::String, Bytes> findRoms(const juce::File& folder) {
         Bytes data = load(f);
         const char* name = k2::app::romName(data);
         while (!name && k2::app::halveDump(data)) name = k2::app::romName(data);
-        if (!name) continue;
-        const juce::String n(name);
-        if (n == "su_hi" || n == "su_lo") (n == "su_hi" ? hi : lo).emplace(data.size(), std::move(data));
-        else found.emplace(n, std::move(data));
-    }
-    if (const auto size = k2::app::setupPair(hi, lo)) {
-        found.emplace("su_hi", std::move(hi[size]));
-        found.emplace("su_lo", std::move(lo[size]));
-    } else if (!hi.empty()) {  // one half, so that the other one is asked for
-        found.emplace("su_hi", std::move(hi.begin()->second));
-    } else if (!lo.empty()) {
-        found.emplace("su_lo", std::move(lo.begin()->second));
+        if (name) found.emplace(name, std::move(data));
     }
     return found;
 }
@@ -67,8 +56,8 @@ juce::String osText(const juce::String& os) {
 }
 
 // Which setup ROM is used at the very first start: v1.2TS (the original base bank) first, then
-// K2VX v5.00, v1.0 and v6.0; OS v1.0C comes after all of them.
-constexpr const char* kSetupOrder[] = {"3.87C-1.2TS", "3.87C-VX", "3.87C-1.0", "3.87C-6.0"};
+// the K2VX's and the K2VP's; OS v1.0C comes after all of them.
+constexpr const char* kSetupOrder[] = {"3.87C-1.2TS", "3.87C-VX", "3.87C-6.0"};
 
 juce::String preferredOs(const juce::StringArray& available) {
     for (const char* os : kSetupOrder)
@@ -179,6 +168,7 @@ K2Processor::K2Processor(bool standalone)
           if (engine_) engine_->machine().insert(d, m);
       }) {
     wantedOs_ = standalone_ ? settings_.getValue("os") : juce::String();
+    expansion_ = settings_.getBoolValue("expansion");
     for (size_t i = 0; i < controls_.size(); ++i) controls_[i] = params_.getRawParameterValue(kControlIds[i]);
     volume_ = params_.getRawParameterValue("volume");
     boost_ = params_.getRawParameterValue("boost");
@@ -244,7 +234,7 @@ void K2Processor::look(const Found& found) {
 
 void K2Processor::adoptOld() {
     auto owner = settings_.getValue("memory387");
-    if (!there_.contains(owner)) owner = there_[0];  // as those versions chose
+    if (!there_.contains(owner)) owner = there_.contains("3.87C-VX") ? juce::String("3.87C-VX") : preferredOs(there_);  // as those versions chose
     if (owner == "1.0C") return;  // no v3.87C yet
     if (first_ && settings_.getValue("memory387").isEmpty() && file("memory", kOldName).exists()) {
         settings_.setValue("memory387", owner);  // stays with it when more setup ROMs come
@@ -264,8 +254,8 @@ void K2Processor::adoptOld() {
 // Without a choice. Version 1.2.0 took the first one there is and did not note it down: who has a memory there stays with it.
 juce::String K2Processor::usualOs() const {
     if (standalone_)
-        for (const auto& os : there_)
-            if (os != "1.0C" && file("memory", os).exists()) return os;
+        for (const char* os : {"3.87C-VX", "3.87C-1.2TS"})  // the order in which 1.2.0 chose
+            if (there_.contains(os) && file("memory", os).exists()) return os;
     return preferredOs(there_);
 }
 
@@ -376,6 +366,27 @@ void K2Processor::setOs(const juce::String& os) {
     start({});
 }
 
+bool K2Processor::expansion() {
+    const std::lock_guard<std::recursive_mutex> lock(stateLock_);
+    return expansion_;
+}
+
+// The programs 600-999 go in or out of the version now running; its memory stays.
+void K2Processor::setExpansion(bool on) {
+    const std::lock_guard<std::recursive_mutex> lock(stateLock_);
+    if (!engine_ || working_ || on == expansion_ || !haveRoms(os_)) return;
+    expansion_ = on;
+    reloadSettings();
+    settings_.setValue("expansion", on);
+    saveMemory();
+    start(current(true));
+}
+
+bool K2Processor::canAddExpansion() {
+    const std::lock_guard<std::recursive_mutex> lock(stateLock_);
+    return there_.contains("3.87C-VX");  // its setup ROM has the programs
+}
+
 void K2Processor::restartMachine() {
     const std::lock_guard<std::recursive_mutex> lock(stateLock_);
     if (!engine_ || working_) return;
@@ -458,6 +469,8 @@ void K2Processor::start(Memory memory) {
     k2::Roms roms;
     for (const auto& [name, data] : found)
         if (auto* slot = k2::app::romSlot(roms, name.toStdString(), os.toStdString())) *slot = data;
+    const auto vxHi = found.find("suvx_hi"), vxLo = found.find("suvx_lo");
+    if ((os == "3.87C-1.2TS" || os == "3.87C-6.0") && expansion_ && vxHi != found.end() && vxLo != found.end()) k2::app::addExpansionPrograms(roms, vxHi->second, vxLo->second);
     if (os == "1.0C")  // needs none, but takes the first pair there is
         for (const char* setup : {"suvx", "su1", "su", "su6"}) {
             const auto hi = found.find(setup + juce::String("_hi")), lo = found.find(setup + juce::String("_lo"));
@@ -617,6 +630,7 @@ K2Processor::Packed K2Processor::packed() {
 void K2Processor::getStateInformation(juce::MemoryBlock& to) {
     juce::XmlElement xml("K2000Reborn");
     xml.setAttribute("version", 1);
+    xml.setAttribute("expansion", expansion());
     xml.addChildElement(params_.copyState().createXml().release());
     xml.addChildElement(drives_.toXml().release());
     if (!standalone_) {
@@ -652,6 +666,7 @@ void K2Processor::setStateInformation(const void* data, int size) {
     const std::lock_guard<std::recursive_mutex> lock(stateLock_);
     held_.clear();
     note_ = {};
+    expansion_ = xml->getBoolAttribute("expansion", expansion_);
     const auto* first = xml->getChildByName("MEMORY");
     for (const auto* m : xml->getChildWithTagNameIterator("MEMORY")) held_[m->getStringAttribute("os")].memory = m->getAllSubText();
     for (const auto* e : xml->getChildWithTagNameIterator("SAMPLES"))
