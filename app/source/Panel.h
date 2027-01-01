@@ -1,5 +1,5 @@
 #pragma once
-// The front panel, drawn 1200 x 560 as in docs/2026-12-24-panel.svg and scaled to the window.
+// The front panel, 1200 x 622 and scaled to the window: the rack panel (resources/skin), and the keyboard under it.
 #include <functional>
 #include <vector>
 
@@ -14,14 +14,14 @@ struct PanelItem {
 
 class Panel : public juce::AudioProcessorEditor, public juce::FileDragAndDropTarget, private juce::Timer {
 public:
-    static constexpr float kWidth = 1200, kHeight = 560;
+    static constexpr float kWidth = 1200, kHeight = 622, kRack = 400;
     explicit Panel(K2Processor&);
     ~Panel() override;
 
     static const std::vector<PanelItem>& items();
-    static juce::Rectangle<float> display() { return {122, 62, 540, 144}; }
-    static juce::Rectangle<float> keys() { return {346, 330, 830, 190}; }
-    static juce::Rectangle<float> wheel() { return {880, 62, 100, 100}; }
+    static juce::Rectangle<float> display() { return {272, 104.5f, 420, 112}; }
+    static juce::Rectangle<float> keys() { return {346, 412, 830, 190}; }
+    static juce::Rectangle<float> wheel() { return {908, 72, 152, 152}; }
     std::function<void(const k2::app::PanelEvent&)> post;  // to the engine; the checks listen here
     SettingsPage& settingsPage() { return settings_; }
     void timerCallback() override;
@@ -36,17 +36,12 @@ public:
     void filesDropped(const juce::StringArray&, int x, int y) override;
 
 private:
-    // Without the keyboard this strip of the drawing is left out, and what is below it moves up.
-    static constexpr float kCutTop = 310, kCutEnd = 522;
-    bool cut() const { return hidden_ && !settings_.isVisible(); }  // the settings page needs the whole height
-    float height() const { return cut() ? kHeight - (kCutEnd - kCutTop) : kHeight; }
+    bool cut() const { return hidden_ && !settings_.isVisible(); }  // no keyboard; the settings page needs the whole height
+    float height() const { return cut() ? kRack : kHeight; }
     void fit(int width);  // the window's shape to that
     juce::Point<float> at(const juce::MouseEvent& e) const { return e.position / (float(getWidth()) / kWidth); }
-    juce::Point<float> uncut(juce::Point<float> p) const { return cut() && p.y >= kCutTop ? p.translated(0, kCutEnd - kCutTop) : p; }
-    juce::Rectangle<float> onScreen(juce::Rectangle<float> r) const {
-        return (cut() && r.getY() >= kCutEnd ? r.translated(0, kCutTop - kCutEnd) : r) * (float(getWidth()) / kWidth);
-    }
-    void paintDrawing(juce::Graphics&);
+    juce::Rectangle<float> onScreen(juce::Rectangle<float> r) const { return r * (float(getWidth()) / kWidth); }
+    int wheelFrame() const;  // of the wheel's strip, where it stands now
     juce::Rectangle<float> handle(const PanelItem&) const;  // where the slider or wheel is now
     juce::RangedAudioParameter* parameter(const juce::String& id) const { return processor_.params().getParameter(id); }
     void redraw(juce::Rectangle<float>);
