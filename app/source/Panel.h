@@ -19,9 +19,9 @@ public:
     ~Panel() override;
 
     static const std::vector<PanelItem>& items();
-    static juce::Rectangle<float> display() { return {272, 104.5f, 420, 112}; }
+    static juce::Rectangle<float> display() { return {230.3f, 83.4f, 360, 96}; }
     static juce::Rectangle<float> keys() { return {346, 412, 830, 190}; }
-    static juce::Rectangle<float> wheel() { return {908, 72, 152, 152}; }
+    static juce::Rectangle<float> wheel() { return {795.5f, 76, 120, 120}; }
     std::function<void(const k2::app::PanelEvent&)> post;  // to the engine; the checks listen here
     SettingsPage& settingsPage() { return settings_; }
     void timerCallback() override;
@@ -73,5 +73,5 @@ private:
     juce::RangedAudioParameter* held_ = nullptr;
     float from_ = 0, fromY_ = 0;  // of a key too: what the pressure was, and where it was struck
     bool turning_ = false;
-    float angle_ = 0, turned_ = 0, dial_ = 2.4f;  // the wheel: of the mouse, not yet sent, as drawn
+    float angle_ = 0, turned_ = 0, dial_ = -.72f;  // the wheel: of the mouse, not yet sent, as drawn
 };

@@ -17,23 +17,27 @@ struct Label {
     Kind kind;
 };
 
-// The rack panel is the art of resources/skin, drawn at half its size. The keyboard strip under it is drawn here.
+// The rack panel is the art of resources/skin, drawn at half its size: design/interface.blend, baked by tools/bake_skin.py,
+// which prints these places. The keyboard strip under it is drawn here.
 constexpr PanelItem kItems[] = {
-    {"chan+", 1092, 173, 38, 24}, {"chan-", 1092, 208, 38, 24}, {"edit", 272, 305, 64, 22}, {"exit", 628, 305, 64, 22},
-    {"soft1", 280, 270, 54, 18}, {"soft2", 350, 270, 54, 18}, {"soft3", 420, 270, 54, 18},
-    {"soft4", 490, 270, 54, 18}, {"soft5", 560, 270, 54, 18}, {"soft6", 630, 270, 54, 18},
-    {"program", 71, 100, 70, 25}, {"setup", 155, 100, 70, 25}, {"quickaccess", 71, 150, 70, 25},
-    {"effects", 155, 150, 70, 25}, {"midi", 71, 200, 70, 25}, {"master", 155, 200, 70, 25},
-    {"song", 71, 250, 70, 25}, {"disk", 155, 250, 70, 25}, {"up", 968, 279, 32, 24}, {"left", 927, 308.5f, 32, 24},
-    {"right", 1009, 308.5f, 32, 24}, {"down", 968, 338, 32, 24}, {"minus", 909, 243, 41, 20}, {"plus", 1018, 243, 41, 20},
-    {"1", 738, 92, 40, 32}, {"2", 788, 92, 40, 32}, {"3", 838, 92, 40, 32}, {"4", 738, 138, 40, 32},
-    {"5", 788, 138, 40, 32}, {"6", 838, 138, 40, 32}, {"7", 738, 184, 40, 32}, {"8", 788, 184, 40, 32},
-    {"9", 838, 184, 40, 32}, {"plusminus", 738, 230, 40, 32}, {"0", 788, 230, 40, 32},
-    {"clear", 838, 230, 40, 32}, {"cancel", 738, 285, 65, 28}, {"enter", 813, 285, 65, 28},
-    {"hideKeyboard", 116, 310, 64, 24}, {"settings", 1081, 345, 60, 24}, {"volume", 1085, 87, 52, 52},
+    {"edit", 156.9f, 237.8f, 36, 20}, {"soft1", 234.8f, 237.8f, 36, 20}, {"soft2", 295.7f, 237.8f, 36, 20},
+    {"soft3", 357.2f, 237.8f, 36, 20}, {"soft4", 419.3f, 237.8f, 36, 20}, {"soft5", 481.4f, 237.8f, 36, 20},
+    {"soft6", 542.9f, 237.8f, 36, 20}, {"exit", 621.4f, 237.8f, 36, 20},
+    {"program", 173.8f, 281.3f, 35, 20}, {"setup", 236.5f, 281.3f, 35, 20}, {"quickaccess", 298, 281.3f, 35, 20},
+    {"effects", 359.5f, 281.3f, 35, 20}, {"midi", 421, 281.3f, 35, 20}, {"master", 482.5f, 281.3f, 35, 20},
+    {"song", 544, 281.3f, 35, 20}, {"disk", 606.1f, 281.3f, 35, 20},
+    {"chan+", 109.5f, 87.7f, 35, 22.6f}, {"chan-", 109.5f, 131.1f, 35, 22.6f},
+    {"up", 698.6f, 87.7f, 35, 24.3f}, {"left", 656.5f, 127.8f, 35, 24.3f}, {"right", 740.6f, 128.2f, 35, 24.3f},
+    {"down", 698.4f, 168.1f, 35, 24.3f}, {"minus", 807.1f, 211.2f, 30.7f, 17.5f}, {"plus", 874.5f, 212.4f, 28.2f, 16.1f},
+    {"1", 943.8f, 93.6f, 33.5f, 16.8f}, {"2", 988.5f, 93.6f, 33.5f, 16.8f}, {"3", 1035.7f, 93.6f, 33.5f, 16.8f},
+    {"4", 943.8f, 131.7f, 33.5f, 16.8f}, {"5", 988.5f, 131.7f, 33.5f, 16.8f}, {"6", 1035.7f, 131.7f, 33.5f, 16.8f},
+    {"7", 943.8f, 172.2f, 33.5f, 16.8f}, {"8", 988.5f, 172.2f, 33.5f, 16.8f}, {"9", 1035.7f, 172.2f, 33.5f, 16.8f},
+    {"plusminus", 941.9f, 211.4f, 33.5f, 16.8f}, {"0", 986.6f, 211.4f, 33.5f, 16.8f}, {"clear", 1033.8f, 211.4f, 33.5f, 16.8f},
+    {"cancel", 940.6f, 250.3f, 48.7f, 17.7f}, {"enter", 1021.8f, 250.3f, 48.7f, 17.7f},
+    {"hideKeyboard", 902.1f, 299, 66.8f, 20.3f}, {"settings", 1015.6f, 299, 66.8f, 20.3f}, {"volume", 101, 230.5f, 52, 52},
     {"dataSlider", 66, 572, 32, 20}, {"pitchWheel", 112, 488, 24, 28}, {"modWheel", 150, 558, 24, 28}, {"pressure", 188, 572, 32, 20},
     {"controlPedal", 234, 572, 32, 20}, {"footSwitch1", 282, 444, 44, 22}, {"footSwitch2", 282, 502, 44, 22},
-    {"floppy", 235, 346, 140, 22}, {"scsi0", 387, 346, 140, 22}, {"scsi1", 539, 346, 140, 22},
+    {"floppy", 708.3f, 245.1f, 180.6f, 22.6f}, {"scsi0", 708.3f, 276.2f, 180.6f, 22.6f}, {"scsi1", 708.3f, 307.2f, 180.6f, 22.6f},
 };
 
 constexpr Label kLabels[] = {  // of the keyboard strip
@@ -48,7 +52,7 @@ constexpr float kSliderTop = 412, kSliderEnd = 592, kTravelTop = 418, kTravelEnd
 struct Look {
     Colour paper, ink;
 };
-const Look kLooks[] = {{Colour(0xffb9cfe8), Colour(0xff14233f)}, {Colour(0xff2f51b4), Colour(0xfff4eedd)}};  // light, dark
+const Look kLooks[] = {{Colour(0xff7f9ea3), Colour(0xff0b2148)}, {Colour(0xff2f51b4), Colour(0xfff4eedd)}};  // light, dark
 // The keyboard strip, under a K2000's black or a K2VX's indigo.
 struct Skin {
     Colour back, second, letters, slot, slider, wheel, mark, recess, button, pressed;
@@ -71,8 +75,8 @@ Rectangle<int> sprite(const PanelItem& i) {
     return {r.getX() - 6, r.getY() - 6, r.getWidth() + 12, r.getHeight() + 18};
 }
 // The centres of the mode buttons' lamps, and of the power lamp.
-juce::Point<float> lampOf(const PanelItem& i) { return {i.x + i.w / 2, i.y - 9}; }
-constexpr float kPowerX = 750, kPowerY = 358;
+juce::Point<float> lampOf(const PanelItem& i) { return {i.x + 46.3f, i.y + 8.4f}; }  // right of its button
+constexpr float kPowerX = 123.6f, kPowerY = 336;
 constexpr float kPress = 8, kPressed = 80;  // from where a key was struck, downward: pressure begins, and is full
 
 const k2::ButtonName* button(const char* id) {
@@ -191,7 +195,7 @@ void Panel::timerCallback() {
     for (size_t d = 0; d < disks_.size(); ++d)
         if (auto text = processor_.drives().text(k2::Drive(d)); text != disks_[d]) {
             disks_[d] = std::move(text);
-            redraw({230, 340, 460, 34});
+            redraw({708, 245, 182, 86});
         }
     const auto& parameters = processor_.getParameters();
     for (int i = 0; i < parameters.size(); ++i)
@@ -213,7 +217,7 @@ void Panel::paint(juce::Graphics& g) {
     const Skin& skin = kSkins[indigo_];
     const juce::String tag = indigo_ ? "_indigo_png" : "_png";
     g.fillAll(skin.back);
-    const auto screen = Rectangle<float>(265, 98.5f, 434, 124);
+    const auto screen = display().expanded(2.5f, 2);
     if (on_ && image_.isValid()) {
         g.setColour(kLooks[dark_].paper);
         g.fillRect(screen);
@@ -227,18 +231,17 @@ void Panel::paint(juce::Graphics& g) {
     }
     const Rectangle<float> rack(0, 0, kWidth, kRack);
     g.drawImage(art(("chassis" + tag).toRawUTF8()), rack);
-    g.drawImage(art(("keys_up" + tag).toRawUTF8()), rack);
     g.drawImage(art("glass_png"), screen);
 
     if (os_.isNotEmpty()) {
         g.setColour(skin.second);
         g.setFont(letters_->regular(14));
-        g.drawSingleLineText("OS v" + os_, 196, 36);
+        g.drawSingleLineText("OS v" + os_, 648, 48);
     }
     if (on_ && message_.isNotEmpty()) {
         g.setColour(Colour(0xffffc060));
         g.setFont(letters_->regular(14));
-        g.drawFittedText(message_, 240, 40, 720, 22, juce::Justification::centred, 1);
+        g.drawFittedText(message_, 806, 336, 306, 44, juce::Justification::centred, 2);
     }
 
     const auto lamp = [&](juce::Point<float> at) { g.drawImage(art("led_png"), Rectangle<float>(40, 40).withCentre(at)); };
@@ -248,8 +251,8 @@ void Panel::paint(juce::Graphics& g) {
         const int side = strip.getWidth();
         g.drawImage(strip.getClippedImage({0, number * side, side, side}), to);
     };
-    frame("wheel_png", Rectangle<float>(160, 160).withCentre(wheel().getCentre()), wheelFrame());
-    frame("volume_png", Rectangle<float>(52, 52).withCentre({1111, 113}), juce::roundToInt(parameter("volume")->getValue() * 63));
+    frame("wheel_png", wheel(), wheelFrame());
+    frame("volume_png", {101, 230.5f, 52, 52}, juce::roundToInt(parameter("volume")->getValue() * 63));
 
     for (const auto& i : kItems) {
         const auto* b = button(i.id);
@@ -385,7 +388,7 @@ void Panel::mouseDown(const juce::MouseEvent& e) {
         for (const auto& other : k2::kButtons)
             if (other.code == b->code || (right && k2::pairCode(other.code) == pair)) pressed_.push_back(int(other.code));
         post({k2::app::PanelEvent::Button, uint8_t(code_), 1});
-        redraw({0, 50, kWidth, 250});
+        redraw({0, 50, kWidth, 300});
     } else if (auto* parameterHit = parameter(hit->id)) {
         parameterHit->beginChangeGesture();
         if (isSwitch(*hit) && right) {  // stays as it is

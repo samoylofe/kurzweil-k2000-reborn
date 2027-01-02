@@ -79,7 +79,7 @@ allow it: your ROM files or disks are there.
   and minus, soft buttons 1+2, 3+4, 5+6. On a foot switch it holds the pedal.
 - On a Mac, Control and a click is a right click too.
 - The mouse wheel over the display or the big wheel turns the Alpha Wheel: down for the next program, up for the one before.
-- **Keyboard** hides the keys, sliders, wheels and pedals, and shows them again. The drives stay, under the buttons.
+- **Keyboard** hides the keys, sliders, wheels and pedals, and shows them again. The drives stay, to the right of the mode buttons.
 - Drag a corner to change the size.
 
 **Settings** has these choices:

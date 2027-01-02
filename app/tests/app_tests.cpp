@@ -830,13 +830,14 @@ TEST(app_panel_pairs) {
         const auto r = juce::Rectangle<int>(8, 8).withCentre(middle(id).toInt()).translated(-18, 0);
         return brightness(painted(panel), r);
     };
-    const float rest = look("soft2");
+    // Each against itself at rest: the panel is lit from one side, so the buttons are not all as bright.
+    const float rest1 = look("soft1"), rest2 = look("soft2"), rest3 = look("soft3");
     for (const char* id : {"soft1", "soft2"}) {
         m.down(middle(id), true);
-        CHECK(look("soft1") > rest + .05f && look("soft2") > rest + .05f && look("soft3") < rest + .05f);
+        CHECK(look("soft1") > rest1 + .05f && look("soft2") > rest2 + .05f && look("soft3") < rest3 + .05f);
         m.up();
         CHECK(m.take() == (Sent{{0, 0x28, 1}, {0, 0x28, 0}}));
-        CHECK(look("soft1") < rest + .05f);
+        CHECK(look("soft1") < rest1 + .05f);
     }
     m.down(middle("enter"), true);
     m.up();
