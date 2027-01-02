@@ -43,6 +43,7 @@ private:
     juce::Rectangle<float> onScreen(juce::Rectangle<float> r) const { return r * (float(getWidth()) / kWidth); }
     int wheelFrame() const;  // of the wheel's strip, where it stands now
     juce::Rectangle<float> handle(const PanelItem&) const;  // where the slider or wheel is now
+    void drawDown(juce::Graphics&, const char* art, juce::Rectangle<float>) const;  // a pressed part of the keyboard
     juce::RangedAudioParameter* parameter(const juce::String& id) const { return processor_.params().getParameter(id); }
     void redraw(juce::Rectangle<float>);
     void playKey(juce::Point<float>);  // the key under the mouse, if there is one

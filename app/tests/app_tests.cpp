@@ -781,7 +781,7 @@ TEST(app_panel_indigo) {  // chosen on the settings page, seen at once, and reme
     };
     const auto isIndigo = [](Panel& panel) {  // the case, below the panel and left of the volume
         const auto c = painted(panel).getPixelAt(4, 520);
-        return c.getBlue() > c.getRed() + 40 && c.getBlue() > c.getGreen() + 40;
+        return c.getBlue() > c.getRed() + 20 && c.getBlue() > c.getGreen() + 20;
     };
     {
         Panel panel(p);
@@ -1010,7 +1010,7 @@ TEST(app_panel_screen) {
     p.withEngine([&](k2::app::Engine& e) {
         for (int y = 0; y < 64; ++y)
             for (int x = 0; x < 240; ++x) {
-                const auto c = image.getPixelAt(int(2 * (272 + (float(x) + .5f) * 1.75f)), int(2 * (104.5f + (float(y) + .5f) * 1.75f)));
+                const auto c = image.getPixelAt(int(2 * (230.3f + (float(x) + .5f) * 1.5f)), int(2 * (83.4f + (float(y) + .5f) * 1.5f)));
                 const bool dark = c.getBrightness() < paper / 2;
                 wrong += dark != e.machine().lcd.pixel(x, y);
                 lit += dark;
@@ -1064,7 +1064,7 @@ TEST(app_panel_dark_display) {
         p.withEngine([&](k2::app::Engine& e) {
             for (int y = 0; y < 64; ++y)
                 for (int x = 0; x < 240; ++x) {
-                    const auto c = image.getPixelAt(int(2 * (272 + (float(x) + .5f) * 1.75f)), int(2 * (104.5f + (float(y) + .5f) * 1.75f)));
+                    const auto c = image.getPixelAt(int(2 * (230.3f + (float(x) + .5f) * 1.5f)), int(2 * (83.4f + (float(y) + .5f) * 1.5f)));
                     wrong += (dark ? c.getRed() > 140 : c.getRed() < 100) != e.machine().lcd.pixel(x, y);
                 }
         });
@@ -1132,7 +1132,7 @@ TEST(app_panel_works_the_machine) {  // through the queue, down to the OS
     events.up();
     play(p, 40);
     CHECK(screen(p).find("SetupMode") != std::string::npos);
-    const auto led = [&](const char* id) { return painted(panel).getPixelAt(int(middle(id).x), int(middle(id).y) - 21).getRed(); };  // its lamp, over it
+    const auto led = [&](const char* id) { return painted(panel).getPixelAt(int(middle(id).x) + 29, int(middle(id).y) - 1).getRed(); };  // its lamp, beside it
     panel.timerCallback();
     CHECK(led("setup") > 200 && led("program") < 100);
 }

@@ -3,7 +3,7 @@
 ## Unreleased
 
 - A new rack panel, modelled in Blender (`design/interface.blend`) and lit and baked into the app's pictures by
-  `tools/bake_skin.py`.
+  `tools/bake_skin.py`. The keyboard, sliders, wheels and pedal switches under it are modelled and baked too.
 - Settings has four versions, K2000 (3.87), K2000 (1.0), K2VP and K2VX, and one **+ ROM** button that adds programs
   600–999 to the K2000 (3.87) and the K2VP. The app combines your ROM files in memory.
 - Gone: the buttons for the setup ROMs v1.0, "K2000 + ROM" and "VP + ROM", the patched setup ROM files and

@@ -10,15 +10,8 @@ namespace {
 using juce::Colour;
 using juce::Rectangle;
 
-enum Kind { Main, Second, Bold };
-struct Label {
-    const char* text;
-    float x, y;  // the middle of the baseline
-    Kind kind;
-};
-
 // The rack panel is the art of resources/skin, drawn at half its size: design/interface.blend, baked by tools/bake_skin.py,
-// which prints these places. The keyboard strip under it is drawn here.
+// which prints these places. The keyboard strip under it is modelled and baked by the same script.
 constexpr PanelItem kItems[] = {
     {"edit", 156.9f, 237.8f, 36, 20}, {"soft1", 234.8f, 237.8f, 36, 20}, {"soft2", 295.7f, 237.8f, 36, 20},
     {"soft3", 357.2f, 237.8f, 36, 20}, {"soft4", 419.3f, 237.8f, 36, 20}, {"soft5", 481.4f, 237.8f, 36, 20},
@@ -40,11 +33,6 @@ constexpr PanelItem kItems[] = {
     {"floppy", 708.3f, 245.1f, 180.6f, 22.6f}, {"scsi0", 708.3f, 276.2f, 180.6f, 22.6f}, {"scsi1", 708.3f, 307.2f, 180.6f, 22.6f},
 };
 
-constexpr Label kLabels[] = {  // of the keyboard strip
-    {"Data", 82, 614, Main}, {"Pitch", 124, 614, Main}, {"Mod", 162, 614, Main}, {"Pressure", 204, 614, Main},
-    {"Pedal", 250, 614, Main}, {"1", 304, 459, Bold}, {"2", 304, 517, Bold}, {"Switch", 304, 438, Main}, {"Pedals", 304, 614, Main},
-};
-
 // Art pixels to a panel unit.
 constexpr int kArt = 2;
 
@@ -53,15 +41,13 @@ struct Look {
     Colour paper, ink;
 };
 const Look kLooks[] = {{Colour(0xff7f9ea3), Colour(0xff0b2148)}, {Colour(0xff2f51b4), Colour(0xfff4eedd)}};  // light, dark
-// The keyboard strip, under a K2000's black or a K2VX's indigo.
+// What the code draws of the case's colour: behind the art, and the lettering on it.
 struct Skin {
-    Colour back, second, letters, slot, slider, wheel, mark, recess, button, pressed;
+    Colour back, second, letters;
 };
 const Skin kSkins[] = {
-    {Colour(0xff1b1d21), Colour(0xff4db071), Colour(0xfff2eddc), Colour(0xff0c0d0f), Colour(0xff8b919b), Colour(0xff6d737d), Colour(0xff0b0c0e),
-     Colour(0xff060708), Colour(0xff2d3138), Colour(0xff6b7280)},
-    {Colour(0xff2e2c72), Colour(0xff62b5a4), Colour(0xffeef0f4), Colour(0xff12152f), Colour(0xff1c1d22), Colour(0xff1c1d22), Colour(0xffe4e6ea),
-     Colour(0xff0b0e20), Colour(0xff1b1c21), Colour(0xff666c7c)},
+    {Colour(0xff1b1d21), Colour(0xff4db071), Colour(0xfff2eddc)},
+    {Colour(0xff191a3c), Colour(0xff62b5a4), Colour(0xffeef0f4)},
 };
 juce::Image art(const char* name) {
     int size = 0;
@@ -76,7 +62,7 @@ Rectangle<int> sprite(const PanelItem& i) {
 }
 // The centres of the mode buttons' lamps, and of the power lamp.
 juce::Point<float> lampOf(const PanelItem& i) { return {i.x + 46.3f, i.y + 8.4f}; }  // right of its button
-constexpr float kPowerX = 123.6f, kPowerY = 336;
+constexpr float kPowerX = 127.5f, kPowerY = 340;
 constexpr float kPress = 8, kPressed = 80;  // from where a key was struck, downward: pressure begins, and is full
 
 const k2::ButtonName* button(const char* id) {
@@ -231,12 +217,13 @@ void Panel::paint(juce::Graphics& g) {
     }
     const Rectangle<float> rack(0, 0, kWidth, kRack);
     g.drawImage(art(("chassis" + tag).toRawUTF8()), rack);
+    if (!cut()) g.drawImage(art(("keyboard" + tag).toRawUTF8()), Rectangle<float>(0, kRack, kWidth, kHeight - kRack));
     g.drawImage(art("glass_png"), screen);
 
     if (os_.isNotEmpty()) {
         g.setColour(skin.second);
         g.setFont(letters_->regular(14));
-        g.drawSingleLineText("OS v" + os_, 648, 48);
+        g.drawSingleLineText("OS v" + os_, 516, 48);
     }
     if (on_ && message_.isNotEmpty()) {
         g.setColour(Colour(0xffffc060));
@@ -275,45 +262,32 @@ void Panel::paint(juce::Graphics& g) {
             continue;
         }
         if (isKnob(i) || cut()) continue;  // the keyboard strip from here
-        if (isSlider(i) || isWheel(i)) {
-            const auto c = column(i);
-            g.setColour(skin.slot);
-            if (isWheel(i)) g.fillRoundedRectangle(c.expanded(3, 0), 8);
-            else g.fillRoundedRectangle(c.withSizeKeepingCentre(6, c.getHeight()), 3);
-            const auto h = handle(i);
-            g.setColour(isWheel(i) ? skin.wheel : skin.slider);
-            g.fillRoundedRectangle(h, 4);
-            g.setColour(skin.mark);
-            g.fillRect(h.withSizeKeepingCentre(h.getWidth() - 6, 1.5f));
-            continue;
+        if (isWheel(i)) {  // 32 pictures of it, from the bottom of its travel to the top
+            const auto strip = art(is(i, "pitchWheel") ? "pitch_png" : "mod_png");
+            const int number = juce::roundToInt(parameter(i.id)->getValue() * 31), tall = strip.getHeight() / 32;
+            g.drawImage(strip.getClippedImage({0, number * tall, strip.getWidth(), tall}), column(i));
+        } else if (isSlider(i)) {
+            g.drawImage(art("cap_png"), Rectangle<float>(44, 32).withPosition(handle(i).getPosition().translated(-6, -5)));
+        } else if (parameter(i.id)->getValue() > .5f) {  // a pedal's switch, down
+            drawDown(g, "keyboard_down_png", i.area());
+            g.setColour(Colour(0x40ffffff));
+            g.fillRoundedRectangle(i.area(), 4);
         }
-        g.setColour(skin.recess);  // a pedal's switch
-        g.fillRoundedRectangle(i.area().expanded(1), 4);
-        const Colour face = parameter(i.id)->getValue() > .5f ? skin.pressed : skin.button;
-        g.setGradientFill(juce::ColourGradient::vertical(face.brighter(.12f), i.y, face.darker(.15f), i.y + i.h));
-        g.fillRoundedRectangle(i.area().reduced(.5f), 3);
     }
-    if (cut()) return;
-    for (const auto& l : kLabels) {
-        g.setColour(skin.letters);
-        if (l.kind == Main) {
-            letters_->draw(g, l.text, l.x, l.y, 13);
-            continue;
-        }
-        g.setFont(letters_->bold(13));
-        g.drawSingleLineText(l.text, juce::roundToInt(l.x), juce::roundToInt(l.y), juce::Justification::horizontallyCentred);
-    }
-    for (bool black : {false, true})
-        for (int k = 36; k <= 96; ++k) {
-            if (isBlack(k) != black) continue;
-            const auto r = keyArea(k);
-            g.setColour(k == key_ ? Colour(0xff7fa8d8) : black ? Colour(0xff15161a) : Colour(0xfff3f1ea));
-            g.fillRect(r);
-            if (!black) {
-                g.setColour(Colour(0xff333333));
-                g.drawRect(r, 1);
-            }
-        }
+    if (cut() || key_ < 0) return;
+    // The key that is held, from the picture with its kind pressed. A white one is not drawn over the black ones beside it.
+    const juce::Graphics::ScopedSaveState state(g);
+    const bool black = isBlack(key_);
+    if (!black)
+        for (int k = 36; k <= 96; ++k)
+            if (isBlack(k)) g.excludeClipRegion(keyArea(k).getSmallestIntegerContainer());
+    drawDown(g, black ? "keyboard_down_black_png" : "keyboard_down_png", keyArea(key_));
+}
+
+// A part of the keyboard's art with things pressed, where the panel has it.
+void Panel::drawDown(juce::Graphics& g, const char* name, Rectangle<float> area) const {
+    const auto from = ((area.translated(0, -kRack)) * float(kArt)).getSmallestIntegerContainer();
+    g.drawImage(art(name).getClippedImage(from), from.toFloat() / float(kArt) + juce::Point<float>(0, kRack));
 }
 
 int Panel::wheelFrame() const {  // frame 0 has its dimple at -0.726 rad from the top
